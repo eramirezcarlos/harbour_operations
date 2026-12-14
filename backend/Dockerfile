@@ -8,7 +8,7 @@ COPY . .
 RUN dotnet test --no-restore -c Release \
  && dotnet publish src/HarbourOps.Api -c Release -o /app --no-restore
 
-FROM mcr.microsoft.com/dotnet/aspnet:8.0
+FROM mcr.microsoft.com/dotnet/aspnet:11.0
 WORKDIR /app
 COPY --from=build /app .
 # Folder for the cookie encryption keys (mounted as a volume), owned by the non-root user.
