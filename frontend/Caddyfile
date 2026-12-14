@@ -1,0 +1,21 @@
+# DOMAIN comes from docker-compose. Use a real domain on Hetzner for automatic HTTPS,
+# or ":80" to serve plain HTTP on the server's IP address.
+{$DOMAIN::80} {
+	encode gzip
+
+	handle /api/* {
+		reverse_proxy api:8080
+	}
+	handle /health {
+		reverse_proxy api:8080
+	}
+	handle /swagger* {
+		reverse_proxy api:8080
+	}
+
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}

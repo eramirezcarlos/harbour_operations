@@ -1,0 +1,36 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{BA14FDEB-D0EF-4703-8D40-9190251A9031}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HarbourOps.Api", "src\HarbourOps.Api\HarbourOps.Api.csproj", "{6A744B52-F86F-42D6-B22B-FF1CE19C2722}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{ABEF01B0-20C7-49E5-9954-D4B012E36C15}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HarbourOps.Tests", "tests\HarbourOps.Tests\HarbourOps.Tests.csproj", "{61CD45D8-B5D5-4DB3-A772-FF52B7F5EC80}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{6A744B52-F86F-42D6-B22B-FF1CE19C2722}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{6A744B52-F86F-42D6-B22B-FF1CE19C2722}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{6A744B52-F86F-42D6-B22B-FF1CE19C2722}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{6A744B52-F86F-42D6-B22B-FF1CE19C2722}.Release|Any CPU.Build.0 = Release|Any CPU
+		{61CD45D8-B5D5-4DB3-A772-FF52B7F5EC80}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{61CD45D8-B5D5-4DB3-A772-FF52B7F5EC80}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{61CD45D8-B5D5-4DB3-A772-FF52B7F5EC80}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{61CD45D8-B5D5-4DB3-A772-FF52B7F5EC80}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{6A744B52-F86F-42D6-B22B-FF1CE19C2722} = {BA14FDEB-D0EF-4703-8D40-9190251A9031}
+		{61CD45D8-B5D5-4DB3-A772-FF52B7F5EC80} = {ABEF01B0-20C7-49E5-9954-D4B012E36C15}
+	EndGlobalSection
+EndGlobal
