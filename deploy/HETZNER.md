@@ -3,32 +3,125 @@
 Any Hetzner Cloud server with 2 GB RAM or more works (CX22 or similar), Ubuntu 24.04.
 Everything runs in Docker: PostgreSQL, the .NET API, and Caddy serving the Vue app with automatic HTTPS.
 
-## 1. Point a domain at the server (recommended)
+Steps 1 to 3 secure the server itself. Do them **before** you put anything on it: a new server
+with a public IP is scanned by bots within minutes. See [SECURITY.md](../SECURITY.md) for why
+each step matters and a checklist you can reuse for any app.
 
-Create an `A` record such as `harbour.yourdomain.com` pointing to the server's IPv4 address.
-Without a domain you can still use `http://<server-ip>`, but there is no HTTPS.
+## 1. Create the server with an SSH key, not a password
 
-## 2. Install Docker on the server
+In the Hetzner Cloud console, add your **public** SSH key (Security > SSH Keys) and select it
+when you create the server. Hetzner then never emails you a root password.
+
+If you don't have a key yet, on your own computer:
+
+```bash
+ssh-keygen -t ed25519 -C "you@laptop"      # set a passphrase when asked
+cat ~/.ssh/id_ed25519.pub                  # this public half goes to Hetzner
+```
+
+Also create a **Hetzner Cloud Firewall** (Firewalls > Create) that allows inbound TCP 22, 80 and 443
+only, and attach it to the server. It blocks traffic before it even reaches the machine, and,
+unlike `ufw`, Docker can't bypass it (see step 3).
+
+## 2. Create a normal user and lock down SSH
+
+Log in once as root, create your own user, and give it your key:
 
 ```bash
 ssh root@<server-ip>
-curl -fsSL https://get.docker.com | sh
+adduser deploy                              # choose a strong password; used for sudo only
+usermod -aG sudo deploy
+rsync --archive --chown=deploy:deploy ~/.ssh /home/deploy
 ```
+
+In a **second terminal**, check that `ssh deploy@<server-ip>` works and `sudo -v` accepts the password.
+Only then turn off root login and passwords for SSH:
+
+```bash
+sudo tee /etc/ssh/sshd_config.d/99-hardening.conf <<'EOF'
+PermitRootLogin no
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PubkeyAuthentication yes
+MaxAuthTries 3
+AllowUsers deploy
+EOF
+sudo sshd -t && sudo systemctl restart ssh
+```
+
+Keep the first terminal open until you've confirmed you can still log in as `deploy` in a new one.
+
+## 3. Firewall, automatic security updates, and ban brute-forcers
+
+```bash
+sudo apt update && sudo apt -y upgrade
+sudo apt -y install ufw fail2ban unattended-upgrades
+
+# Firewall: SSH, HTTP and HTTPS only
+sudo ufw default deny incoming
+sudo ufw default allow outgoing
+sudo ufw allow OpenSSH && sudo ufw allow 80/tcp && sudo ufw allow 443/tcp
+sudo ufw enable
+
+# Install security updates automatically every day
+sudo dpkg-reconfigure -plow unattended-upgrades
+
+# Ban IPs that keep failing SSH logins (the default jail protects sshd)
+sudo systemctl enable --now fail2ban
+```
+
+> **Docker and ufw:** a port published by Docker (`ports:` in docker-compose) is opened in the
+> kernel firewall directly and **skips ufw rules**. That is why only Caddy publishes ports here, and
+> why PostgreSQL and the API have no `ports:` at all. Never add `ports: "5432:5432"` to the
+> database on a server. The Hetzner Cloud Firewall from step 1 is not affected by this.
+
+## 4. Point a domain at the server (recommended)
+
+Create an `A` record such as `harbour.yourdomain.com` pointing to the server's IPv4 address.
+Without a domain you can still use `http://<server-ip>`, but there is no HTTPS, so the login
+password would travel unencrypted. Use a domain if you plan to log in.
+
+## 5. Install Docker
+
+```bash
+curl -fsSL https://get.docker.com | sh
+sudo usermod -aG docker deploy     # log out and back in afterwards
+```
+
+Membership of the `docker` group is effectively root access. Only give it to the deploy user.
 
 If the server already runs another site on ports 80/443 (for example Apache or Nginx), see "Sharing the server" below.
 
-## 3. Get the code and configure
+## 6. Get the code and configure
 
 ```bash
 git clone https://github.com/eramirezcarlos/harbour_operations.git ~/harbour-ops
 cd ~/harbour-ops
 cp .env.example .env
+chmod 600 .env                          # only your user can read the secrets
+openssl rand -base64 32                 # use the output as POSTGRES_PASSWORD
 nano .env
-#   POSTGRES_PASSWORD=<a long random password>
+#   POSTGRES_PASSWORD=<the random value>
 #   DOMAIN=harbour.yourdomain.com      (or :80 for plain HTTP on the IP)
+#   ADMIN_USERNAME=<pick a name>
 ```
 
-## 4. Start it
+If the repository is private, the server needs read access: add a read-only
+[deploy key](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/managing-deploy-keys)
+instead of putting your personal GitHub credentials on the server.
+
+Create the admin password hash. You type the password (12+ characters, ideally from a password
+manager); only the hash is printed, and only the hash goes into `.env`:
+
+```bash
+docker compose build api
+docker compose run --rm --no-deps api hash-password
+nano .env        # ADMIN_PASSWORD_HASH=<the printed hash>
+```
+
+Without `ADMIN_PASSWORD_HASH` the site still runs, read-only.
+
+## 7. Start it
 
 ```bash
 docker compose up -d --build
@@ -39,17 +132,10 @@ docker compose logs -f api
 Open `https://harbour.yourdomain.com`. Caddy requests the TLS certificate on first start.
 The API applies database migrations and loads demo data automatically.
 
-## 5. Firewall
+Check the security headers with `curl -I https://harbour.yourdomain.com` or at
+[securityheaders.com](https://securityheaders.com).
 
-In the Hetzner Cloud console, or with `ufw`, allow only 22, 80 and 443:
-
-```bash
-ufw allow OpenSSH && ufw allow 80 && ufw allow 443 && ufw enable
-```
-
-PostgreSQL is not exposed outside Docker.
-
-## 6. Automatic deploys from GitHub (optional)
+## 8. Automatic deploys from GitHub (optional)
 
 The CI workflow deploys on every push to `main` after the tests pass, once these repository secrets exist
 (GitHub > Settings > Secrets and variables > Actions):
@@ -57,25 +143,41 @@ The CI workflow deploys on every push to `main` after the tests pass, once these
 | Secret | Value |
 | --- | --- |
 | `HETZNER_HOST` | Server IP or hostname |
-| `HETZNER_USER` | SSH user, e.g. `root` or a deploy user in the `docker` group |
-| `HETZNER_SSH_KEY` | Private key whose public key is in that user's `~/.ssh/authorized_keys` |
+| `HETZNER_USER` | `deploy` (never `root`) |
+| `HETZNER_SSH_KEY` | Private key of a key pair made only for GitHub (below) |
+| `HETZNER_HOST_FINGERPRINT` | The server's SSH host key fingerprint (below). Stops the key being sent to an impostor server. |
 
-Create a dedicated key for this, not your personal one:
+Create a dedicated key for GitHub, not your personal one, so you can revoke it on its own:
 
 ```bash
-ssh-keygen -t ed25519 -f harbour_deploy -C "github-deploy"
-ssh-copy-id -i harbour_deploy.pub root@<server-ip>
-# paste the contents of harbour_deploy (private key) into HETZNER_SSH_KEY
+# On your computer
+ssh-keygen -t ed25519 -f harbour_deploy -C "github-deploy" -N ""
+ssh-copy-id -i harbour_deploy.pub deploy@<server-ip>
+# paste the contents of harbour_deploy (private key) into HETZNER_SSH_KEY, then delete the local file
+
+# The fingerprint, run on the server
+ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub | cut -d ' ' -f2
 ```
 
 ## Backups
 
 ```bash
-docker compose exec db pg_dump -U harbour harbourops > backup-$(date +%F).sql
+docker compose exec db pg_dump -U harbour harbourops | gzip > backup-$(date +%F).sql.gz
 ```
+
+Copy backups **off the server** (for example to a Hetzner Storage Box) and test a restore now and then.
+A backup on the same disk disappears with the server. Turn on Hetzner's server backups too.
+
+## Keeping it secure
+
+- Dependabot opens pull requests for outdated or vulnerable packages and base images; merge them.
+- CI fails if a NuGet or npm package has a known high-severity vulnerability.
+- Rebuild regularly so the base images get security patches: `docker compose build --pull && docker compose up -d`.
+- Watch for failed logins: `docker compose logs api | grep "Failed login"` and `sudo fail2ban-client status sshd`.
 
 ## Sharing the server with an existing site
 
 If Nginx or Apache already owns ports 80/443, change the `web` service ports in `docker-compose.yml` to
-`"8081:80"` and remove the 443 mapping, set `DOMAIN=:80`, and add a reverse proxy in your existing web server
-from `harbour.yourdomain.com` to `http://127.0.0.1:8081`. Your existing server keeps handling HTTPS.
+`"127.0.0.1:8081:80"` (bound to localhost, so it isn't reachable from the internet directly) and remove
+the 443 mapping, set `DOMAIN=:80`, and add a reverse proxy in your existing web server from
+`harbour.yourdomain.com` to `http://127.0.0.1:8081`. Your existing server keeps handling HTTPS.

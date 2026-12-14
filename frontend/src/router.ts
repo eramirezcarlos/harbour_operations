@@ -6,6 +6,7 @@ export const router = createRouter({
   routes: [
     { path: '/', component: DashboardView },
     { path: '/vessels', component: () => import('./views/VesselsView.vue') },
-    { path: '/tasks', component: () => import('./views/TasksView.vue') }
+    { path: '/tasks', component: () => import('./views/TasksView.vue') },
+    { path: '/login', component: () => import('./views/LoginView.vue') }
   ]
 })

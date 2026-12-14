@@ -13,11 +13,16 @@ export class ApiError extends Error {
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${BASE}${path}`, {
     headers: { 'Content-Type': 'application/json' },
+    // Send the login cookie. It is HttpOnly, so this code can never read it, only send it.
+    credentials: 'same-origin',
     ...init
   })
   if (!res.ok) {
     // The API returns RFC 7807 problem details; surface the detail to the user.
-    let message = `Request failed (${res.status})`
+    let message =
+      res.status === 401 ? 'Please log in to make changes.'
+      : res.status === 429 ? 'Too many attempts. Wait a minute and try again.'
+      : `Request failed (${res.status})`
     try {
       const problem = await res.json()
       message = problem.detail ?? problem.title ?? message
@@ -25,10 +30,15 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     } catch { /* not JSON */ }
     throw new ApiError(message, res.status)
   }
+  if (res.status === 204) return undefined as T
   return res.json() as Promise<T>
 }
 
 export const api = {
+  me: () => request<{ username: string | null }>('/auth/me'),
+  login: (username: string, password: string) =>
+    request<{ username: string }>('/auth/login', { method: 'POST', body: JSON.stringify({ username, password }) }),
+  logout: () => request<void>('/auth/logout', { method: 'POST' }),
   dashboard: () => request<Dashboard>('/dashboard'),
   vessels: () => request<Vessel[]>('/vessels'),
   createVessel: (body: CreateVesselRequest) =>

@@ -11,7 +11,11 @@ RUN dotnet test --no-restore -c Release \
 FROM mcr.microsoft.com/dotnet/aspnet:8.0
 WORKDIR /app
 COPY --from=build /app .
-ENV ASPNETCORE_URLS=http://+:8080
+# Folder for the cookie encryption keys (mounted as a volume), owned by the non-root user.
+RUN mkdir /keys && chown app:app /keys
+ENV ASPNETCORE_URLS=http://+:8080 \
+    DOTNET_EnableDiagnostics=0
 EXPOSE 8080
+# Run as a normal user, not root: if the app is ever compromised, the attacker isn't root.
 USER app
 ENTRYPOINT ["dotnet", "HarbourOps.Api.dll"]

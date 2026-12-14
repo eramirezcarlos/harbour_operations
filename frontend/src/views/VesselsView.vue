@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive } from 'vue'
 import { useMaintenanceStore } from '../stores/maintenance'
+import { useAuthStore } from '../stores/auth'
 import { isValidImo } from '../lib/validation'
 import type { CreateVesselRequest, VesselType } from '../types'
 
 const store = useMaintenanceStore()
+const auth = useAuthStore()
 onMounted(store.loadVessels)
 
 const types: VesselType[] = ['Tug', 'Barge', 'OffshoreSupply', 'Ferry', 'Workboat']
@@ -31,8 +33,9 @@ async function submit() {
     </tbody>
   </table>
 
-  <h2>Add vessel</h2>
-  <form class="form" @submit.prevent="submit">
+  <p v-if="!auth.isAdmin" class="notice"><RouterLink to="/login">Log in</RouterLink> to add vessels.</p>
+  <h2 v-if="auth.isAdmin">Add vessel</h2>
+  <form v-if="auth.isAdmin" class="form" @submit.prevent="submit">
     <label>Name <input v-model="form.name" required maxlength="120" /></label>
     <label>IMO number
       <input v-model="form.imoNumber" required inputmode="numeric" maxlength="7" />

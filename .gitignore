@@ -8,3 +8,13 @@ dist/
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# Never commit secrets or keys
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+id_rsa*
+id_ed25519*
+harbour_deploy*
