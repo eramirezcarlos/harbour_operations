@@ -20,7 +20,7 @@ If the server already runs another site on ports 80/443 (for example Apache or N
 ## 3. Get the code and configure
 
 ```bash
-git clone https://github.com/eramirezcarlos/harbour-ops.git ~/harbour-ops
+git clone https://github.com/eramirezcarlos/harbour_operations.git ~/harbour-ops
 cd ~/harbour-ops
 cp .env.example .env
 nano .env
