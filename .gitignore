@@ -1,0 +1,10 @@
+.env
+**/bin/
+**/obj/
+node_modules/
+dist/
+*.user
+.vs/
+.idea/
+.vscode/*
+!.vscode/extensions.json
