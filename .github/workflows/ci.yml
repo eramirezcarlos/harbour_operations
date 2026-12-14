@@ -56,7 +56,7 @@ jobs:
     steps:
       - name: Deploy to Hetzner over SSH
         if: env.HAS_SERVER == 'true'
-        uses: appleboy/ssh-action@v1.2.0
+        uses: appleboy/ssh-action@v1.2.5
         with:
           host: ${{ secrets.HETZNER_HOST }}
           username: ${{ secrets.HETZNER_USER }}
