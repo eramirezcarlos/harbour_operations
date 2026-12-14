@@ -8,7 +8,7 @@ public record VesselDto(int Id, string Name, string ImoNumber, VesselType Type, 
 
 public record CreateVesselRequest(
     [Required, MaxLength(120)] string Name,
-    [Required] string ImoNumber,
+    [Required, MaxLength(7)] string ImoNumber,
     VesselType Type,
     [MaxLength(120)] string HomePort);
 
@@ -19,13 +19,19 @@ public record TaskDto(
 public record CreateTaskRequest(
     int VesselId,
     [Required, MaxLength(200)] string Title,
-    string? Notes,
+    [MaxLength(2000)] string? Notes,
     TaskPriority Priority,
     DateOnly DueDate,
-    int? RecurrenceDays);
+    [Range(1, 3650)] int? RecurrenceDays);
 
 public record CompleteTaskRequest([Required, MaxLength(120)] string CompletedBy);
 
 public record CompleteTaskResponse(TaskDto Completed, TaskDto? NextOccurrence);
 
 public record DashboardDto(int Vessels, int OpenTasks, int Overdue, int DueSoon, IReadOnlyList<TaskDto> Attention);
+
+public record LoginRequest(
+    [Required, MaxLength(100)] string Username,
+    [Required, MaxLength(200)] string Password);
+
+public record CurrentUserDto(string? Username);

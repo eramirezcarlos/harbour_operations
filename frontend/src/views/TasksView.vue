@@ -2,11 +2,13 @@
 import { onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useMaintenanceStore } from '../stores/maintenance'
+import { useAuthStore } from '../stores/auth'
 import { validateTask } from '../lib/validation'
 import TaskTable from '../components/TaskTable.vue'
 import type { CreateTaskRequest, MaintenanceTask, TaskPriority, TaskStatus } from '../types'
 
 const store = useMaintenanceStore()
+const auth = useAuthStore()
 const route = useRoute()
 const router = useRouter()
 
@@ -68,10 +70,11 @@ async function complete(task: MaintenanceTask) {
     </label>
   </div>
   <p v-if="notice" class="notice">{{ notice }}</p>
-  <TaskTable :tasks="store.tasks" show-actions @complete="complete" />
+  <TaskTable :tasks="store.tasks" :show-actions="auth.isAdmin" @complete="complete" />
 
-  <h2>New task</h2>
-  <form class="form" novalidate @submit.prevent="submit">
+  <p v-if="!auth.isAdmin" class="notice"><RouterLink to="/login">Log in</RouterLink> to add or complete tasks.</p>
+  <h2 v-if="auth.isAdmin">New task</h2>
+  <form v-if="auth.isAdmin" class="form" novalidate @submit.prevent="submit">
     <ul v-if="errors.length" class="field-error">
       <li v-for="e in errors" :key="e">{{ e }}</li>
     </ul>

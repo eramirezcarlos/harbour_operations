@@ -14,7 +14,9 @@ Completing a recurring job automatically schedules the next one.
 - Completing a recurring task schedules the next occurrence from the completion date, so a late job does not leave the next one already overdue
 - Filter tasks by vessel and status; filters are kept in the URL
 - Errors returned as RFC 7807 problem details and shown in the UI
-- Swagger UI at `/swagger`, health check at `/health`
+- Admin login: anyone can browse, only the admin can add vessels, add tasks or complete jobs
+- Security built in: HttpOnly/SameSite cookie auth, deny-by-default authorization, login rate limiting, security headers, hardened containers. See [SECURITY.md](SECURITY.md)
+- Swagger UI at `/swagger` in development only, health check at `/health`
 
 ## Project layout
 
@@ -29,7 +31,8 @@ backend/
 frontend/                  Vue 3 + TypeScript + Pinia + Less (Vite)
 docker-compose.yml         PostgreSQL + API + Caddy (serves the SPA, proxies /api, automatic HTTPS)
 .github/workflows/ci.yml   Build and test both apps; optional deploy to Hetzner over SSH
-deploy/HETZNER.md          Server setup guide
+deploy/HETZNER.md          Server setup and hardening guide
+SECURITY.md                How the app is secured, plus a reusable deployment checklist
 ```
 
 ## Run locally
@@ -51,10 +54,13 @@ npm install
 npm run dev
 ```
 
+In development you can log in as `admin` / `harbour-dev-password` (set in `appsettings.Development.json`).
+Production uses `ADMIN_USERNAME` and `ADMIN_PASSWORD_HASH` from `.env` instead.
+
 Or run everything in containers:
 
 ```bash
-cp .env.example .env   # set POSTGRES_PASSWORD
+cp .env.example .env   # set POSTGRES_PASSWORD and, to log in, ADMIN_PASSWORD_HASH (see deploy/HETZNER.md)
 docker compose up -d --build
 # open http://localhost
 ```
@@ -62,20 +68,23 @@ docker compose up -d --build
 ## Tests
 
 ```bash
-cd backend && dotnet test     # xUnit: business rules + service tests
+cd backend && dotnet test     # xUnit: business rules, service, and security tests (login, access, rate limit)
 cd frontend && npm test       # Vitest: client-side validation
 ```
 
 ## API
 
-| Method | Path | Description |
-| --- | --- | --- |
-| GET | /api/dashboard | Counts and tasks needing attention |
-| GET | /api/vessels | Vessels with open and overdue counts |
-| POST | /api/vessels | Create a vessel |
-| GET | /api/tasks?vesselId=&status= | List tasks (status: Upcoming, DueSoon, Overdue, Completed) |
-| POST | /api/tasks | Create a task |
-| POST | /api/tasks/{id}/complete | Complete a task; returns the next occurrence if recurring |
+| Method | Path | Access | Description |
+| --- | --- | --- | --- |
+| GET | /api/dashboard | Public | Counts and tasks needing attention |
+| GET | /api/vessels | Public | Vessels with open and overdue counts |
+| POST | /api/vessels | Admin | Create a vessel |
+| GET | /api/tasks?vesselId=&status= | Public | List tasks (status: Upcoming, DueSoon, Overdue, Completed) |
+| POST | /api/tasks | Admin | Create a task |
+| POST | /api/tasks/{id}/complete | Admin | Complete a task; returns the next occurrence if recurring |
+| POST | /api/auth/login | Public (5/min) | Log in; sets an HttpOnly cookie |
+| POST | /api/auth/logout | Public | Log out |
+| GET | /api/auth/me | Public | Current user, or `null` |
 
 ## Database migrations
 
@@ -87,7 +96,7 @@ dotnet ef migrations add <Name> -p src/HarbourOps.Api -o Data/Migrations
 
 ## Roadmap
 
-- Authentication (ASP.NET Core Identity + JWT) and per-company data
+- Per-user accounts (ASP.NET Core Identity), two-factor login and per-company data
 - Inspection checklists and attachments (photos, certificates)
 - Audit log of changes for compliance
 - Integration tests with Testcontainers for PostgreSQL

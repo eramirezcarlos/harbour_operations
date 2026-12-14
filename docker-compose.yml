@@ -1,7 +1,23 @@
+# Security notes:
+# - Only Caddy (web) publishes ports. PostgreSQL and the API are reachable only inside the
+#   Docker network, so the internet can't talk to them directly.
+# - Secrets come from .env on the server, which is never committed.
+# - Containers can't gain new privileges, and the API runs read-only with no Linux capabilities.
+
+x-hardening: &hardening
+  restart: unless-stopped
+  security_opt:
+    - no-new-privileges:true
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
 services:
   db:
+    <<: *hardening
     image: postgres:16-alpine
-    restart: unless-stopped
     environment:
       POSTGRES_DB: harbourops
       POSTGRES_USER: harbour
@@ -14,17 +30,26 @@ services:
       retries: 10
 
   api:
+    <<: *hardening
     build: ./backend
-    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    tmpfs:
+      - /tmp
     environment:
       ConnectionStrings__Default: Host=db;Port=5432;Database=harbourops;Username=harbour;Password=${POSTGRES_PASSWORD}
+      Admin__Username: ${ADMIN_USERNAME:-admin}
+      Admin__PasswordHash: ${ADMIN_PASSWORD_HASH:-}
+      DataProtection__KeysPath: /keys
+    volumes:
+      - dpkeys:/keys
     depends_on:
       db:
         condition: service_healthy
 
   web:
+    <<: *hardening
     build: ./frontend
-    restart: unless-stopped
     environment:
       DOMAIN: ${DOMAIN:-:80}
     ports:
@@ -38,5 +63,6 @@ services:
 
 volumes:
   pgdata:
+  dpkeys:
   caddy_data:
   caddy_config:

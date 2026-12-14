@@ -3,13 +3,34 @@
 {$DOMAIN::80} {
 	encode gzip
 
+	# Reject oversized request bodies before they reach the API.
+	request_body {
+		max_size 1MB
+	}
+
+	# Security headers: each one tells the browser to switch off a class of attack.
+	header {
+		# Only ever use HTTPS for this site from now on (ignored on plain HTTP).
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		# Only run scripts and load files from this site; block inline scripts (XSS).
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		# Don't let other sites put this one in a frame (clickjacking).
+		X-Frame-Options "DENY"
+		# Don't guess file types; a text file can't be run as a script.
+		X-Content-Type-Options "nosniff"
+		# Don't leak full URLs to other sites.
+		Referrer-Policy "strict-origin-when-cross-origin"
+		# The app never needs these browser features.
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+		# Don't advertise the server software.
+		-Server
+	}
+
+	# Only the API and health check are proxied. Swagger is not exposed in production.
 	handle /api/* {
 		reverse_proxy api:8080
 	}
 	handle /health {
-		reverse_proxy api:8080
-	}
-	handle /swagger* {
 		reverse_proxy api:8080
 	}
 
