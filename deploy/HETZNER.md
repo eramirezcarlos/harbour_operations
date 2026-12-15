@@ -1,6 +1,10 @@
 # Deploying Harbour Ops on a Hetzner server
 
 Any Hetzner Cloud server with 2 GB RAM or more works (CX22 or similar), Ubuntu 24.04.
+Running, the three containers use about 150 MB of RAM (each is capped in `docker-compose.yml`) and about 1 GB of disk for images.
+Building needs more for a few minutes: up to about 1.5 GB of RAM and 3 to 4 GB of disk for the .NET SDK and Node images.
+On a small server, build one image at a time (`docker compose build api && docker compose build web`) and clean up afterwards with
+`docker image prune -f && docker builder prune -f`.
 Everything runs in Docker: PostgreSQL, the .NET API, and Caddy serving the Vue app with automatic HTTPS.
 
 Steps 1 to 3 secure the server itself. Do them **before** you put anything on it: a new server

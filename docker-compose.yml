@@ -3,6 +3,8 @@
 #   Docker network, so the internet can't talk to them directly.
 # - Secrets come from .env on the server, which is never committed.
 # - Containers can't gain new privileges, and the API runs read-only with no Linux capabilities.
+# - Memory limits stop one container from starving the rest of the server (or other sites on it).
+#   At rest the whole stack uses about 150 MB.
 
 x-hardening: &hardening
   restart: unless-stopped
@@ -18,6 +20,7 @@ services:
   db:
     <<: *hardening
     image: postgres:16-alpine
+    mem_limit: 512m
     environment:
       POSTGRES_DB: harbourops
       POSTGRES_USER: harbour
@@ -32,6 +35,7 @@ services:
   api:
     <<: *hardening
     build: ./backend
+    mem_limit: 512m
     read_only: true
     cap_drop: [ALL]
     tmpfs:
@@ -50,6 +54,7 @@ services:
   web:
     <<: *hardening
     build: ./frontend
+    mem_limit: 128m
     environment:
       DOMAIN: ${DOMAIN:-:80}
     ports:
