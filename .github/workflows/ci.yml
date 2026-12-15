@@ -64,7 +64,7 @@ jobs:
           # Pins the server's identity so the key is never sent to an impostor server.
           fingerprint: ${{ secrets.HETZNER_HOST_FINGERPRINT }}
           script: |
-            cd ~/harbour-ops
+            cd /var/www/harbour-ops
             git pull --ff-only
             docker compose up -d --build
             docker image prune -f

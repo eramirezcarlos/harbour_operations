@@ -99,8 +99,10 @@ If the server already runs another site on ports 80/443 (for example Apache or N
 ## 6. Get the code and configure
 
 ```bash
-git clone https://github.com/eramirezcarlos/harbour_operations.git ~/harbour-ops
-cd ~/harbour-ops
+# Keep each site in /var/www, owned by the deploy user (not root)
+sudo mkdir -p /var/www/harbour-ops && sudo chown deploy:deploy /var/www/harbour-ops
+git clone https://github.com/eramirezcarlos/harbour_operations.git /var/www/harbour-ops
+cd /var/www/harbour-ops
 cp .env.example .env
 chmod 600 .env                          # only your user can read the secrets
 openssl rand -base64 32                 # use the output as POSTGRES_PASSWORD
