@@ -30,7 +30,7 @@ async function submit() {
   <p>Anyone can browse the fleet. Log in to add vessels and tasks or complete jobs.</p>
   <form class="form" @submit.prevent="submit">
     <p v-if="error" class="field-error" role="alert">{{ error }}</p>
-    <label>Username <input v-model="username" autocomplete="username" required maxlength="100" /></label>
+    <label>Username <input v-model="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required maxlength="100" /></label>
     <label>Password <input v-model="password" type="password" autocomplete="current-password" required maxlength="200" /></label>
     <button class="btn" :disabled="busy">Log in</button>
   </form>

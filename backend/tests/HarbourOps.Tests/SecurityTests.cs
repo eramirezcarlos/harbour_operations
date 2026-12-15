@@ -79,6 +79,13 @@ public class SecurityTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task Username_is_not_case_sensitive()
+    {
+        var res = await factory.Client().PostAsJsonAsync("/api/auth/login", new { username = " Admin", password = ApiFactory.Password });
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+    }
+
+    [Fact]
     public async Task Swagger_is_hidden_in_production()
     {
         var res = await factory.Client().GetAsync("/swagger/v1/swagger.json");

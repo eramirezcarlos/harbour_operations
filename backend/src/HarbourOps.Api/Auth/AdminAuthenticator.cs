@@ -40,12 +40,14 @@ public sealed class AdminAuthenticator(IOptions<AdminOptions> options, ILogger<A
 
         // Compare in constant time, and always run the slow hash check even when the
         // username is wrong, so response timing doesn't reveal which part was wrong.
+        // Usernames are case-insensitive and trimmed (phones often capitalize the first letter).
         var userOk = CryptographicOperations.FixedTimeEquals(
-            Encoding.UTF8.GetBytes(username), Encoding.UTF8.GetBytes(o.Username));
+            Encoding.UTF8.GetBytes(username.Trim().ToLowerInvariant()),
+            Encoding.UTF8.GetBytes(o.Username.Trim().ToLowerInvariant()));
         bool passwordOk;
         try
         {
-            passwordOk = Hasher.VerifyHashedPassword(o.Username, o.PasswordHash, password)
+            passwordOk = Hasher.VerifyHashedPassword(o.Username, o.PasswordHash.Trim(), password)
                          != PasswordVerificationResult.Failed;
         }
         catch (FormatException)

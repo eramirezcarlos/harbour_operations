@@ -121,8 +121,18 @@ manager); only the hash is printed, and only the hash goes into `.env`:
 
 ```bash
 docker compose build api
-docker compose run --rm --no-deps api hash-password
-nano .env        # ADMIN_PASSWORD_HASH=<the printed hash>
+read -rs -p 'Admin password: ' PW; echo          # typing is hidden
+HASH=$(printf '%s\n' "$PW" | docker compose run --rm --no-deps -T api hash-password 2>/dev/null); unset PW
+echo "${HASH:0:6}"                                # must print AQAAAA, otherwise the password was too short
+sed -i "s|^ADMIN_PASSWORD_HASH=.*|ADMIN_PASSWORD_HASH=$HASH|" .env
+docker compose up -d --force-recreate api
+```
+
+If login still fails, check what the API actually got, and test without the browser:
+
+```bash
+docker compose exec api printenv | grep Admin__ | cut -c1-40
+docker compose logs api --since 15m | grep -iE "login|admin"
 ```
 
 Without `ADMIN_PASSWORD_HASH` the site still runs, read-only.

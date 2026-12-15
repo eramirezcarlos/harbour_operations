@@ -16,7 +16,8 @@ using Microsoft.EntityFrameworkCore;
 if (args is ["hash-password", ..])
 {
     Console.Error.Write("Password: ");
-    var password = Console.ReadLine() ?? "";
+    // TrimEnd('\r') so a password pasted from Windows doesn't silently end with a hidden character.
+    var password = (Console.ReadLine() ?? "").TrimEnd('\r');
     if (password.Length < 12)
     {
         Console.Error.WriteLine("Use at least 12 characters.");
