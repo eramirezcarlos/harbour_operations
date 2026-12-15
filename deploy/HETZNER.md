@@ -123,9 +123,11 @@ manager); only the hash is printed, and only the hash goes into `.env`:
 docker compose build api
 read -rs -p 'Admin password: ' PW; echo          # typing is hidden
 HASH=$(printf '%s\n' "$PW" | docker compose run --rm --no-deps -T api hash-password 2>/dev/null); unset PW
-echo "${HASH:0:6}"                                # must print AQAAAA, otherwise the password was too short
-sed -i "s|^ADMIN_PASSWORD_HASH=.*|ADMIN_PASSWORD_HASH=$HASH|" .env
-docker compose up -d --force-recreate api
+if [ "${HASH:0:6}" = "AQAAAA" ]; then
+  sed -i "s|^ADMIN_PASSWORD_HASH=.*|ADMIN_PASSWORD_HASH=$HASH|" .env && docker compose up -d --force-recreate api && echo "Admin password set."
+else
+  echo "ERROR: no hash was created (password shorter than 12 characters?). .env was not changed."
+fi
 ```
 
 If login still fails, check what the API actually got, and test without the browser:

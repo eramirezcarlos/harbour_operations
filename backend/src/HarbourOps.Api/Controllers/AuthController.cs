@@ -20,6 +20,12 @@ public class AuthController(IAdminAuthenticator admin, ILogger<AuthController> l
     [EnableRateLimiting("login")] // slows down password guessing
     public async Task<ActionResult<CurrentUserDto>> Login(LoginRequest req)
     {
+        if (!admin.IsConfigured)
+        {
+            log.LogWarning("Login attempt, but no admin is configured: ADMIN_PASSWORD_HASH is empty in .env");
+            return Problem(title: "Login unavailable", detail: "Login isn't set up on this server yet.", statusCode: StatusCodes.Status503ServiceUnavailable);
+        }
+
         if (!admin.Validate(req.Username, req.Password))
         {
             // Log failures (without the password) so brute-force attempts are visible in the logs.

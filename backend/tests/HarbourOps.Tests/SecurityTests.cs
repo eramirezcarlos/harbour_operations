@@ -100,6 +100,26 @@ public class SecurityTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 }
 
+public class NoAdminConfiguredTests
+{
+    private sealed class NoAdmin : ApiFactory
+    {
+        protected override void ConfigureWebHost(Microsoft.AspNetCore.Hosting.IWebHostBuilder builder)
+        {
+            base.ConfigureWebHost(builder);
+            builder.UseSetting("Admin:PasswordHash", "");
+        }
+    }
+
+    [Fact]
+    public async Task Login_says_it_is_not_set_up_when_the_hash_is_empty()
+    {
+        using var factory = new NoAdmin();
+        var res = await factory.Client().PostAsJsonAsync("/api/auth/login", new { username = "admin", password = ApiFactory.Password });
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, res.StatusCode);
+    }
+}
+
 public class LoginRateLimitTests
 {
     [Fact]
