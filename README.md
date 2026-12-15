@@ -37,7 +37,7 @@ SECURITY.md                How the app is secured, plus a reusable deployment ch
 
 ## Run locally
 
-Requirements: .NET 8 SDK, Node 22, Docker.
+Requirements for local development: .NET 8 SDK, Node 26, Docker. To only run the app (as on the server), Docker is enough: the .NET SDK, .NET runtime and Node all come inside the Docker images.
 
 ```bash
 # 1. Database
