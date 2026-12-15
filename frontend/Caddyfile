@@ -1,3 +1,12 @@
+{
+	servers {
+		# Accept X-Forwarded-* only from private networks: Docker itself, or nginx on the
+		# same host when the server already runs nginx (docker-compose.nginx.yml). Visitors on
+		# the internet can't fake their IP or scheme this way.
+		trusted_proxies static private_ranges
+	}
+}
+
 # DOMAIN comes from docker-compose. Use a real domain on Hetzner for automatic HTTPS,
 # or ":80" to serve plain HTTP on the server's IP address.
 {$DOMAIN::80} {

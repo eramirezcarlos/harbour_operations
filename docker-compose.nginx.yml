@@ -1,0 +1,14 @@
+# Use this when the server already runs nginx on ports 80/443 (another site lives there).
+# nginx handles HTTPS and forwards harbour-ops traffic to Caddy on 127.0.0.1:8081.
+#
+# Enable it by adding this line to .env, so every `docker compose` command picks it up:
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.nginx.yml
+#
+# 127.0.0.1 matters: Docker-published ports skip ufw, so publishing on 0.0.0.0 would open
+# port 8081 to the whole internet. Bound to localhost, only nginx on this machine can reach it.
+services:
+  web:
+    environment:
+      DOMAIN: ":80"
+    ports: !override
+      - "127.0.0.1:${HARBOUR_PORT:-8081}:80"

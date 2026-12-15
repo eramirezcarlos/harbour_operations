@@ -30,6 +30,8 @@ backend/
   tests/HarbourOps.Tests/  xUnit tests (rules + service with EF Core InMemory)
 frontend/                  Vue 3 + TypeScript + Pinia + Less (Vite)
 docker-compose.yml         PostgreSQL + API + Caddy (serves the SPA, proxies /api, automatic HTTPS)
+docker-compose.nginx.yml   Override for servers where nginx already owns ports 80/443
+deploy/nginx/              nginx site for that setup
 .github/workflows/ci.yml   Build and test both apps; optional deploy to Hetzner over SSH
 deploy/HETZNER.md          Server setup and hardening guide
 SECURITY.md                How the app is secured, plus a reusable deployment checklist

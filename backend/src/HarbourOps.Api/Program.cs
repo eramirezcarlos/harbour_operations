@@ -46,15 +46,23 @@ builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
 
 // --- Security ---------------------------------------------------------------
 
-// The API sits behind Caddy, which terminates HTTPS. Trust its X-Forwarded-* headers so the app
-// sees the real client IP (for rate limiting and logs) and knows the request was HTTPS (for
-// Secure cookies). Trusting any proxy is safe here only because the API port is not published
-// outside the Docker network: Caddy is the only thing that can reach it.
+// The API sits behind Caddy (and, on a server that already runs nginx, nginx in front of Caddy).
+// Trust X-Forwarded-* headers from those proxies so the app sees the real visitor IP (for rate
+// limiting and logs) and knows the request was HTTPS (for Secure cookies). Only private and
+// loopback addresses count as proxies: the header is read from right to left and stops at the
+// first public address, which is the visitor. Anything a visitor writes into the header
+// themselves sits further left and is ignored.
 builder.Services.Configure<ForwardedHeadersOptions>(o =>
 {
     o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    o.ForwardLimit = null;
     o.KnownNetworks.Clear();
     o.KnownProxies.Clear();
+    foreach (var cidr in new[] { "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8", "::1/128", "fc00::/7" })
+    {
+        var parts = cidr.Split('/');
+        o.KnownNetworks.Add(new Microsoft.AspNetCore.HttpOverrides.IPNetwork(System.Net.IPAddress.Parse(parts[0]), int.Parse(parts[1])));
+    }
 });
 
 // Login state lives in an encrypted cookie that JavaScript cannot read (HttpOnly), that is

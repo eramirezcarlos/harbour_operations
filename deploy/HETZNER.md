@@ -94,7 +94,7 @@ sudo usermod -aG docker deploy     # log out and back in afterwards
 
 Membership of the `docker` group is effectively root access. Only give it to the deploy user.
 
-If the server already runs another site on ports 80/443 (for example Apache or Nginx), see "Sharing the server" below.
+If the server already runs another site on ports 80/443 (for example Apache or Nginx), see "Existing nginx on the server" below.
 
 ## 6. Get the code and configure
 
@@ -179,9 +179,39 @@ A backup on the same disk disappears with the server. Turn on Hetzner's server b
 - Rebuild regularly so the base images get security patches: `docker compose build --pull && docker compose up -d`.
 - Watch for failed logins: `docker compose logs api | grep "Failed login"` and `sudo fail2ban-client status sshd`.
 
-## Sharing the server with an existing site
+## Existing nginx on the server (sharing 80/443 with another site)
 
-If Nginx or Apache already owns ports 80/443, change the `web` service ports in `docker-compose.yml` to
-`"127.0.0.1:8081:80"` (bound to localhost, so it isn't reachable from the internet directly) and remove
-the 443 mapping, set `DOMAIN=:80`, and add a reverse proxy in your existing web server from
-`harbour.yourdomain.com` to `http://127.0.0.1:8081`. Your existing server keeps handling HTTPS.
+If nginx already serves another site on ports 80/443, Caddy can't have those ports. Instead nginx
+handles HTTPS for Harbour Ops too and forwards its traffic to Caddy on `127.0.0.1:8081`:
+
+```
+visitor ─HTTPS─▶ nginx :443 ─▶ 127.0.0.1:8081 Caddy ─▶ API ─▶ PostgreSQL
+```
+
+1. Add to `.env`, so every `docker compose` command uses `docker-compose.nginx.yml`:
+
+   ```bash
+   COMPOSE_FILE=docker-compose.yml:docker-compose.nginx.yml
+   DOMAIN=:80
+   ```
+
+   Check the port is free first: `sudo ss -tlnp | grep 8081` should print nothing. If it's taken,
+   set `HARBOUR_PORT=<another port>` in `.env` and use the same port in the nginx file.
+
+2. Start the containers (`docker compose up -d --build`), then check `curl -I http://127.0.0.1:8081` answers.
+
+3. Add the nginx site from [`deploy/nginx/harbour-ops.conf`](nginx/harbour-ops.conf) (change `server_name`
+   to your domain) and get a certificate:
+
+   ```bash
+   sudo cp deploy/nginx/harbour-ops.conf /etc/nginx/sites-available/harbour-ops
+   sudo ln -s /etc/nginx/sites-available/harbour-ops /etc/nginx/sites-enabled/harbour-ops
+   sudo nginx -t && sudo systemctl reload nginx
+   sudo apt install -y certbot python3-certbot-nginx
+   sudo certbot --nginx -d harbour-ops.yourdomain.com --redirect
+   ```
+
+Why it's safe: the app is published on `127.0.0.1` only. Docker-published ports skip `ufw`, so
+`"8081:80"` without the `127.0.0.1:` would open the app to the internet, bypassing nginx and HTTPS.
+nginx passes the visitor's IP and `https` on to the app, so rate limiting works per visitor and the
+login cookie is marked Secure. Caddy still adds the security headers.
